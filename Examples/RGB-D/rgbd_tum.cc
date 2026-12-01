@@ -23,12 +23,34 @@
 #include<algorithm>
 #include<fstream>
 #include<chrono>
+#include<termios.h>
+#include<unistd.h>
 
 #include<opencv2/core/core.hpp>
+#include<opencv2/highgui/highgui.hpp>
 
 #include<System.h>
 
 using namespace std;
+
+void WaitForAnyKey()
+{
+    termios oldt, newt;
+    if(tcgetattr(STDIN_FILENO, &oldt) != 0)
+    {
+        cin.get();
+        return;
+    }
+
+    newt = oldt;
+    newt.c_lflag &= ~(ICANON | ECHO);
+    tcsetattr(STDIN_FILENO, TCSANOW, &newt);
+
+    char ch;
+    read(STDIN_FILENO, &ch, 1);
+    tcflush(STDIN_FILENO, TCIFLUSH);
+    tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
+}
 
 void LoadImages(const string &strAssociationFilename, vector<string> &vstrImageFilenamesRGB,
                 vector<string> &vstrImageFilenamesD, vector<double> &vTimestamps);
@@ -116,7 +138,15 @@ int main(int argc, char **argv)
 
         if(ttrack<T)
             usleep((T-ttrack)*1e6);
+
+        cout << "Frame " << ni+1 << "/" << nImages
+             << " - press any key in the terminal for the next frame."
+             << endl;
+        // WaitForAnyKey();
     }
+
+    cout << "Sequence finished. Press any key in the terminal to close the viewer..." << endl;
+    WaitForAnyKey();
 
     // Stop all threads
     SLAM.Shutdown();
